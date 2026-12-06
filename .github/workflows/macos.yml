@@ -86,6 +86,14 @@ jobs:
 
           xcode-project use-profiles --project macos/*.xcodeproj
 
+      - name: Cache Flutter pub dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-flutter-pub-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-flutter-pub-
+
       - run: flutter pub get
 
       - name: Build for macOS
@@ -102,10 +110,8 @@ jobs:
           xcrun productbuild --component "$APP_NAME" /Applications/ unsigned.pkg
 
           INSTALLER_CERT_NAME=$(keychain list-certificates \
-                  | jq '[.[]
-                    | select(.common_name
-                    | contains("Mac Developer Installer"))
-                    | .common_name][0]' \
+                  | jq '[.[]\n                    | select(.common_name
+                    | contains("Mac Developer Installer"))\n                    | .common_name][0]' \
                   | xargs)
           xcrun productsign --sign "$INSTALLER_CERT_NAME" unsigned.pkg "$PACKAGE_NAME"
           rm -f unsigned.pkg
